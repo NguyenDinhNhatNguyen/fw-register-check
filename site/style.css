@@ -134,3 +134,6 @@ kbd{font:12px var(--mono,ui-monospace,Menlo,Consolas,monospace);padding:1px 5px;
 .chg{display:block;margin-top:6px;font:13px var(--mono);overflow-wrap:anywhere}.chg del{color:var(--brick)}.chg ins{text-decoration:none;color:var(--ok)}
 .hits td.r-FAIL{color:var(--brick);font-weight:500}.hits td.r-PASS{color:var(--ok)}.hits td code{font-size:12px}
 .added{margin-top:10px}
+.fmt{margin-top:10px}.fmt pre{margin-top:8px}
+.pastebtn{justify-self:start;min-height:36px;font-size:14px;padding:0 12px;border-style:dashed}
+.figs:empty{display:none}

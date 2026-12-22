@@ -17,7 +17,7 @@
   let theme = store.get('theme') || 'auto', mode = store.get('mode');
   if (!TEXT[lang]) lang = 'vi';
   if (!MODES[mode]) mode = 'diff';
-  const files = {old: [], new: [], app: [], hdr: [], logA: [], logB: []}, pasted = {};
+  const files = {old: [], new: [], app: [], hdr: [], logA: [], logB: []}, pasted = {}, pasteOpen = new Set();
   let res = null, demo = false, view = null;
 
   const T = () => TEXT[lang];
@@ -43,7 +43,7 @@
     const L = T();
     $('tabs').replaceChildren(...Object.keys(MODES).map(m => h('button', {role: 'tab', 'aria-selected': m === mode, 'aria-controls': 'panel', onclick: () => { mode = m; store.set('mode', m); drawInput(); analyze(); }}, L.M[m])));
     $('panel').replaceChildren(
-      h('div', {}, h('p', {style: 'margin:0'}, L.MD[mode]), h('p', {class: 'small', style: 'margin:10px 0 0'}, L.fmt + ': '), h('pre', {}, L.fmtList[mode].join('\n'))),
+      h('div', {}, h('p', {style: 'margin:0'}, L.MD[mode]), h('details', {class: 'fmt'}, h('summary', {}, L.fmt), h('pre', {}, L.fmtList[mode].join('\n')))),
       h('div', {}, h('b', {}, L.samples), h('div', {class: 'sbtns'}, h('button', {'aria-pressed': demo, onclick: loadDemo}, h('i', {class: 'dot'}), L.sampleBtn)), h('span', {class: 'small'}, L.sampleNote)));
   }
   function drawInput() {
@@ -57,7 +57,10 @@
       const slot = h('div', {class: 'slot'},
         h('div', {class: 'slothead'}, h('b', {}, L.S[s]), h('button', {onclick: () => pick.click()}, L.open)), pick,
         h('ul', {class: 'flist'}, ...files[s].map(f => h('li', {}, f.name, h('button', {'aria-label': L.remove + ' ' + f.name, title: L.remove, onclick: () => { files[s] = files[s].filter(x => x !== f); demo = false; drawInput(); analyze(); }}, '×')))),
-        h('label', {class: 'small', for: 'ta-' + s}, L.paste), ta, h('span', {class: 'small'}, L.SH[s]));
+        ...(files[s].length && !pasteOpen.has(s) && !(pasted[s] || '').trim()
+          ? [h('button', {class: 'pastebtn', onclick: () => { pasteOpen.add(s); drawInput(); $('ta-' + s).focus(); }}, L.pasteBtn)]
+          : [h('label', {class: 'small', for: 'ta-' + s}, L.paste), ta]),
+        h('span', {class: 'small'}, L.SH[s]));
       slot.ondragover = e => { e.preventDefault(); slot.classList.add('over'); };
       slot.ondragleave = () => slot.classList.remove('over');
       slot.ondrop = e => { slot.classList.remove('over'); if (e.dataTransfer.files.length) { e.preventDefault(); addFiles(s, e.dataTransfer.files); } };
@@ -75,7 +78,7 @@
   function loadDemo() {
     Object.assign(files, {old: SAMPLES.old, new: SAMPLES.new, app: SAMPLES.app, hdr: SAMPLES.old, logA: SAMPLES.logA, logB: SAMPLES.logB});
     for (const k in pasted) pasted[k] = '';
-    demo = true; drawInput(); analyze();
+    pasteOpen.clear(); demo = true; drawInput(); analyze();
   }
 
   // ---------- analysis ----------
@@ -160,16 +163,15 @@
     const regs = [...hdr.keys()].filter(n => /_OFFSET$/.test(n)).length;
     if (!found.length) setVerdict('good', L.cNone, L.cSub(num(app.length), num(regs)));
     else setVerdict(fix ? 'bad' : 'warn', fix ? L.cFix(num(fix)) : L.cReview(num(rev)), L.cSub(num(app.length), num(regs)), [...RULES.filter(r => found.some(f => f.rule === r)).map(r => h('span', {class: 'chip'}, L.R[r], h('b', {}, found.filter(f => f.rule === r).length))), copyBtn()]);
-    $('figs').append(fig(L.fFiles, app.length), fig(L.fRegs, regs), fig(L.fFix, fix, fix ? 'bad' : 'good'), fig(L.fRev, rev));
     if (![...hdr.values()].some(e => e.access)) $('notes').append(h('li', {}, L.nNoAccess));
     const hdrOf = x => hdr.get(x.macro);
     for (const r of RULES) {
       const list = found.filter(f => f.rule === r);
       if (!list.length) continue;
-      const items = list.map(f => Object.assign({tag: f.field || f.name || f.reg, macro: f.field || f.name || (f.reg + '_OFFSET')}, f)), sev = list[0].severity;
+      const items = list.map(f => Object.assign({tag: (f.field || f.name || f.reg) + (f.access ? ' (' + f.access + ')' : ''), macro: f.field || f.name || (f.reg + '_OFFSET')}, f)), sev = list[0].severity;
       $('out').append(card(sev === 'fix' ? '' : 'review', num(list.length) + '×', sev === 'fix' ? L.fix : L.review,
         [h('b', {class: 'gmsg'}, L.R[r]), locChips(items, L.R[r], '', hdrOf)],
-        [...new Map(list.map(f => [L.RH[r](f), f])).keys()].slice(0, 3).map(t => h('li', {class: sev === 'fix' ? '' : 'gen'}, t))));
+        [h('li', {class: sev === 'fix' ? '' : 'gen'}, L.RH[r])]));
     }
   }
 
@@ -192,7 +194,7 @@
     }
     const cmp = F.compareRuns(A, B), n = s => cmp.filter(x => x.state === s).length;
     setVerdict(n('broke') ? 'bad' : 'good', n('broke') ? L.rBroke(num(n('broke'))) : L.rNoBroke, L.rSub(num(n('fixed')), num(n('still'))), [copyBtn()]);
-    $('figs').append(...STATES.map(s => fig(L.ST[s], n(s), s === 'broke' && n(s) ? 'bad' : s === 'fixed' && n(s) ? 'good' : '')));
+    $('figs').append(...STATES.filter(n).map(s => fig(L.ST[s], n(s), s === 'broke' && n(s) ? 'bad' : s === 'fixed' && n(s) ? 'good' : '')));
     for (const s of STATES) {
       const list = cmp.filter(x => x.state === s);
       if (!list.length) continue;
@@ -258,7 +260,7 @@
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target.closest && e.target.closest('.input')) { e.preventDefault(); $('go').click(); } });
   $('re').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); analyze(); } });
   $('go').onclick = analyze;
-  $('clear').onclick = () => { for (const k in files) files[k] = []; for (const k in pasted) pasted[k] = ''; demo = false; drawInput(); analyze(); };
+  $('clear').onclick = () => { for (const k in files) files[k] = []; for (const k in pasted) pasted[k] = ''; pasteOpen.clear(); demo = false; drawInput(); analyze(); };
 
   function applyLang() {
     const L = T();
