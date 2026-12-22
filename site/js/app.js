@@ -75,6 +75,8 @@
       drawInput(); analyze();
     } catch (e) { $('msg').textContent = T().badFile; }
   }
+  // VS Code extension (hw-explainers-vscode) sends files from the editor here.
+  window.hostLoad = p => { mode = p.mode; for (const k in files) files[k] = p.slots[k] || []; for (const k in pasted) pasted[k] = ''; pasteOpen.clear(); demo = false; drawInput(); analyze(); };
   function loadDemo() {
     Object.assign(files, {old: SAMPLES.old, new: SAMPLES.new, app: SAMPLES.app, hdr: SAMPLES.old, logA: SAMPLES.logA, logB: SAMPLES.logB});
     for (const k in pasted) pasted[k] = '';
@@ -244,7 +246,9 @@
     $('vHits').replaceChildren(...view.items.slice(0, CAP).map((y, i) => h('li', {}, h('button', {'aria-current': i === view.sel, onclick: () => pick(i)}, h('b', {}, y.file + ':' + y.line), y.tag ? h('code', {}, y.tag) : null, h('span', {class: 'small'}, (y.text || '').slice(0, 80))))));
     $('vFiles').replaceChildren(...cfiles.map(f => h('button', {'aria-pressed': f === cf, onclick: () => { view.cfile = f.name; drawView(); center(); }}, f.name)));
     $('vCode').replaceChildren(...codeLines(cf.text, cf.name === x.file ? x.line : 0));
+    Object.assign($('vCode').dataset, {file: cf.name, line: cf.name === x.file ? x.line : 1});
     $('vHfiles').replaceChildren(...hfiles.map(f => h('button', {'aria-pressed': f === hf, onclick: () => { view.hfile = f; drawView(); center(); }}, (f.old ? '(old) ' : '') + f.name)));
+    Object.assign($('vHdr').dataset, {file: hf ? hf.name : '', line: hf && def && def.file === hf.name ? def.line : 1});
     $('vHdr').replaceChildren(...(hf ? codeLines(hf.text, def && def.file === hf.name ? def.line : 0) : [h('p', {class: 'small'}, L.noHdr(x.macro))]));
   }
   function pick(i) { view.sel = i; view.cfile = null; view.hfile = null; drawView(); center(); $('vHits').children[i].firstChild.focus(); }
