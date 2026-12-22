@@ -47,5 +47,54 @@ r = run();
 assert.equal(r.status, 2);
 assert.match(r.stdout + r.stderr, /usage/i);
 
+// ---------- 0.2.0: argument handling, help, json, stdin, errors ----------
+r = run('runs', '--re', 'case=(?<step>\\d+) verdict=(?<result>\\w+)', 'ok.log');
+assert.equal(r.status, 0, 'a flag before the file must not swallow the file name\n' + r.stdout + r.stderr);
+
+r = run('check', '--hdr', 'v1', '--app', 'app', '--bogus');
+assert.equal(r.status, 2, 'unknown option is a usage error');
+assert.match(r.stderr, /--bogus/);
+
+r = run('--help');
+assert.equal(r.status, 0);
+assert.match(r.stdout, /usage/i);
+r = run('--version');
+assert.equal(r.status, 0);
+assert.equal(r.stdout.trim(), require('../package.json').version);
+
+fs.writeFileSync(path.join(dir, 'locked.h'), '#define X_OFFSET 0\n');
+fs.chmodSync(path.join(dir, 'locked.h'), 0o000);
+if (process.getuid && process.getuid() !== 0) {
+  r = run('check', '--hdr', 'locked.h', '--app', 'app');
+  assert.equal(r.status, 2, 'unreadable file is a file error, not "something to fix"');
+  assert.ok(!/at Object|node:fs/.test(r.stderr), 'no stack trace');
+}
+fs.chmodSync(path.join(dir, 'locked.h'), 0o644);
+
+r = spawnSync(process.execPath, [path.join(__dirname, '..', 'cli.js'), 'runs', '-'], {cwd: dir, encoding: 'utf8', input: SAMPLES.logA[0].text});
+assert.equal(r.status, 1);
+assert.match(r.stdout, /3 of 6 steps fail/, 'stdin via "-"');
+
+r = run('runs', 'logs/build_a.log', 'logs/build_b.log', '--json');
+let j = JSON.parse(r.stdout);
+assert.equal(r.status, 1, 'exit code is the same with --json');
+assert.ok(j.steps.some(x => x.step === 'T01.1' && x.state === 'broke'));
+r = run('runs', 'logs/build_a.log', '--json');
+j = JSON.parse(r.stdout);
+assert.equal(j.steps.filter(x => x.state === 'FAIL').length, 3);
+r = run('check', '--hdr', 'v1/gpio_regs.h', 'v1/uart_regs.h', 'v1/timer_regs.h', 'v1/soc_map.h', '--app', 'app', '--json');
+j = JSON.parse(r.stdout);
+assert.equal(r.status, 1);
+assert.ok(j.findings.some(f => f.rule === 'ro-write' && f.line === 22));
+r = run('diff', '--old', 'v1', '--new', 'v2', '--app', 'app', '--json');
+j = JSON.parse(r.stdout);
+assert.equal(r.status, 1);
+assert.ok(j.changes.some(c => c.name === 'TIMER0_BASE' && c.kind === 'removed'));
+
+fs.writeFileSync(path.join(dir, 'pb.log'), 'case=1 verdict=good\ncase=2 verdict=bad');
+r = run('runs', 'pb.log', '--re', 'case=(?<step>\\d+) verdict=(?<result>\\w+)', '--pass', 'good', '--fail', 'bad');
+assert.equal(r.status, 1);
+assert.match(r.stdout, /1 of 2 steps fail, 1 pass/);
+
 fs.rmSync(dir, {recursive: true, force: true});
 console.log('cli tests passed');

@@ -34,6 +34,17 @@ node cli.js runs  run_v1.log run_v2.log
 node cli.js runs  run.log --re 'case=(?<step>\d+) verdict=(?<result>\w+)'
 ```
 
+More options:
+
+```sh
+node cli.js --help | --version
+node cli.js check --hdr app/regs --app app --json        # machine-readable output, same exit code
+node cli.js runs  run.log --re 'case=(?<n>...)' --pass ok --fail bad   # words that mean pass and fail
+minicom ... | node cli.js runs -                         # "-" reads the log from stdin
+```
+
+Logs from a serial capture may carry ANSI colour codes and a leading `[00:00:01.234]` stamp. Both are ignored by the built-in formats (a stamp is not removed when you give your own `--re`). Unknown options are an error, exit code 2.
+
 Folders are read recursively: `.h` for headers, `.c` and `.h` for app code. Exit code 0 means nothing to fix, 1 means something to fix, a step broke or a step failed, 2 means a usage or file error, so it fits in a `make` target.
 
 ## What it reads

@@ -126,4 +126,11 @@ assert.deepEqual(two.get('T05.1').map(r => r.result), ['PASS', 'FAIL']);
 const custom = parseRuns('case=7 verdict=ok\ncase=8 verdict=bad', {re:'case=(?<step>\\d+) verdict=(?<result>\\w+)', pass:'ok', fail:'bad'});
 assert.deepEqual([...custom].map(([k, v]) => k + v[0].result), ['7PASS', '8FAIL']);
 
+// UART capture: ANSI colour and a leading timestamp must not hide a step line, line numbers stay
+const uart = parseRuns('\x1b[32m[T02] step 3 PASS\x1b[0m\r\n[00:00:01.234] [T02] step 4 FAIL bad id\n[  12.345678] T04.2 PASS');
+assert.deepEqual([...uart.keys()], ['T02.3', 'T02.4', 'T04.2']);
+assert.equal(uart.get('T02.4')[0].detail, 'bad id');
+assert.equal(uart.get('T02.4')[0].line, 2);
+assert.equal(uart.get('T02.3')[0].result, 'PASS');
+
 console.log('all tests passed');

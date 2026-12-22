@@ -271,6 +271,9 @@
       return r === 'OK' ? 'PASS' : r === 'ERROR' ? 'FAIL' : r;
     };
     text.split(/\r?\n/).forEach((l, n) => {
+      // UART captures: drop ANSI colour and a leading [hh:mm:ss.mmm] or [  12.345678] stamp. shortcut: only bracketed stamps, use --re for others
+      l = l.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+      if (!(opt && opt.re)) l = l.replace(/^\s*\[\s*\d[\d:.]*\]\s*/, '');
       for (const re of res) {
         const m = re.exec(l);
         if (!m) continue;
