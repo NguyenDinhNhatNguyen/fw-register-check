@@ -91,6 +91,10 @@ const ro9 = checkAccess(app, v1).find(f => f.rule === 'ro-write' && f.line === 9
 assert.equal(ro9.text, 'REG32(IPX_BASE + IPX_STS_OFFSET) = IPX_STS_BUSY_MSK;', 'a finding quotes only its own statement');
 assert.equal(checkAccess(app, v1).find(f => f.line === 10).text.split('\n').length, 2, 'a statement over two lines quotes both');
 assert.ok(!found.some(f => f.endsWith('@14')), 'writing a write-only register is fine');
+// Names a project declares itself are not missing register macros: enum constants and constant tables, in a .c or another header.
+const decl = scanC([{name: 'ipx_drv.h', text: 'typedef enum {\n  IPX_OK = 0,\n  IPX_ERR_PARAM,\n  IPX_ERR_STATE = -3\n} ipx_status_t;\n'},
+  {name: 'ipx_drv.c', text: '#include "ipx_drv.h"\nstatic const unsigned IPX_IV[2] = {1u, 2u};\nint f(int x) { if (x) return IPX_ERR_PARAM; return IPX_OK + IPX_IV[0] + IPX_ERR_STATE + IPX_GONE; }\n'}]);
+assert.deepEqual(checkAccess(decl, v1).map(f => f.rule + ':' + f.name), ['unknown:IPX_GONE'], 'enum constants and declared tables are known');
 
 // ---------- board logs ----------
 const A = parseRuns(`boot ok
