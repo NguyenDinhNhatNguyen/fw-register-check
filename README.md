@@ -1,5 +1,7 @@
 # FW Register Check
 
+Part of [hw-explainers](https://github.com/NguyenDinhNhatNguyen/hw-explainers), with the other hardware tools and the VS Code extension.
+
 Check firmware test apps for FPGA IP bring-up against their register headers, and compare board runs. Runs in the browser or on the command line. Files never leave your machine.
 
 **Try it:** https://nguyendinhnhatnguyen.github.io/fw-register-check/
