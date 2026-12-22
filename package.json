@@ -1,0 +1,9 @@
+{
+  "name": "fw-register-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Check firmware test apps against register headers and compare board logs",
+  "bin": {"fw-register-check": "cli.js"},
+  "scripts": {"test": "node tests/run.js && node tests/cli.js"},
+  "license": "MIT"
+}
