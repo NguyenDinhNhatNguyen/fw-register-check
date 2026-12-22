@@ -9,7 +9,7 @@
   "repository": {"type": "git", "url": "git+https://github.com/NguyenDinhNhatNguyen/fw-register-check.git"},
   "keywords": ["firmware", "fpga", "register", "header", "log", "bring-up"],
   "scripts": {
-    "lint": "for f in cli.js site/js/*.js tests/*.js; do node --check $f || exit 1; done",
+    "lint": "node -e \"const fs=require('fs'),{execFileSync}=require('child_process');const ls=d=>fs.readdirSync(d).filter(n=>n.endsWith('.js')).map(n=>d+'/'+n);for(const f of ['cli.js',...ls('site/js'),...ls('tests')])execFileSync(process.execPath,['--check',f],{stdio:'inherit'})\"",
     "test": "npm run lint && node tests/run.js && node tests/cli.js"
   },
   "license": "MIT"
