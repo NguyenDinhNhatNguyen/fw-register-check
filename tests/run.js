@@ -133,4 +133,24 @@ assert.equal(uart.get('T02.4')[0].detail, 'bad id');
 assert.equal(uart.get('T02.4')[0].line, 2);
 assert.equal(uart.get('T02.3')[0].result, 'PASS');
 
+// ---------- page text ----------
+{
+  const fs = require('fs'), path = require('path');
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  const html = fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8');
+  assert.ok(html.includes('FW Register Check ' + pkg.version + '<'), 'the footer shows the package version');
+  require('../site/js/i18n.js');
+  const E = TEXT.en;
+  assert.equal(E.rBroke('1'), '1 step broke');
+  assert.equal(E.rSub('1', '1'), '1 step fixed, 1 still fails.');
+  assert.equal(E.rBroke('2'), '2 steps broke');
+  assert.equal(E.dFix('1'), '1 app line must change');
+  assert.equal(E.cFix('1'), '1 place must be fixed');
+  assert.equal(E.cSub('1', '1'), '1 C file, 1 register in the headers.');
+  assert.equal(E.read('1', '1'), 'Read 1 file, 1 line');
+  assert.equal(E.unit('1', 'lines'), 'line');
+  assert.equal(E.unit('3', 'steps'), 'steps');
+  assert.equal(TEXT.vi.unit('1', 'steps'), 'bước');
+}
+
 console.log('all tests passed');

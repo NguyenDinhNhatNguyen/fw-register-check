@@ -143,7 +143,7 @@
     used.sort((x, y) => (KIND_SEV[x.kind] === 'fix' ? 0 : 1) - (KIND_SEV[y.kind] === 'fix' ? 0 : 1) || lines(y).length - lines(x).length);
     $('out').append(...used.map(x => {
       const sev = KIND_SEV[x.kind], items = lines(x).map(l => Object.assign({macro: x.name}, l)), def = x.b || x.a;
-      return card(sev === 'fix' ? '' : 'review', num(items.length), L.lines,
+      return card(sev === 'fix' ? '' : 'review', num(items.length), L.unit(num(items.length), 'lines'),
         [h('code', {class: 'gmsg'}, x.name, h('span', {class: 'kind ' + (sev === 'fix' ? '' : 'review')}, L.K[x.kind])),
           h('span', {class: 'chg'}, h('del', {}, shown(x.a, x.kind)), ' → ', h('ins', {}, shown(x.b, x.kind))),
           h('span', {class: 'small'}, def.file + ':' + def.line), locChips(items, x.name, L.K[x.kind], hdrOf())],
@@ -186,7 +186,7 @@
       const row = x => h('tr', {}, h('td', {}, h('code', {}, x.step)), h('td', {class: rcls(x.rs)}, x.rs.map(r => r.result).join(', ')), h('td', {}, x.rs.map(r => r.detail).filter(Boolean).join(' | ')), h('td', {}, x.rs.map(r => r.line).join(', ')));
       const table = list => h('div', {class: 'tbl', tabindex: '0'}, h('table', {class: 'hits'}, h('tr', {}, ...L.tabOne.map(c => h('th', {scope: 'col'}, c))), ...list.slice(0, CAP).map(row)));
       const fails = st.filter(x => x.r === 'FAIL');
-      if (fails.length) $('out').append(card('', num(fails.length), L.steps, [h('b', {class: 'gmsg'}, L.ST.fail), table(fails)], []));
+      if (fails.length) $('out').append(card('', num(fails.length), L.unit(num(fails.length), 'steps'), [h('b', {class: 'gmsg'}, L.ST.fail), table(fails)], []));
       $('out').append(h('div', {class: 'card', style: 'padding:14px 18px'}, h('details', {style: 'margin:0'}, h('summary', {}, L.allSteps(num(st.length))), table(st))));
       return;
     }
@@ -201,7 +201,7 @@
       const cls = s === 'broke' ? '' : s === 'still' ? 'review' : s === 'fixed' ? 'good' : 'plain';
       $('out').append(s === 'same'
         ? h('div', {class: 'card', style: 'padding:14px 18px'}, h('details', {style: 'margin:0'}, h('summary', {}, L.ST.same + ' (' + num(list.length) + ')'), table))
-        : card(cls, num(list.length), L.steps, [h('b', {class: 'gmsg'}, L.ST[s]), table], [h('li', {class: s === 'broke' ? '' : 'gen'}, L.STH[s])]));
+        : card(cls, num(list.length), L.unit(num(list.length), 'steps'), [h('b', {class: 'gmsg'}, L.ST[s]), table], [h('li', {class: s === 'broke' ? '' : 'gen'}, L.STH[s])]));
     }
   }
 

@@ -1,5 +1,6 @@
 // Every visible string, in Vietnamese and English.
 (() => {
+  const pl = (n, w) => n + ' ' + (n === '1' ? w : w + 's'), one = n => n === '1';
   globalThis.MAIL = 'ndnnforwork@gmail.com';
   globalThis.TEXT = {
   vi: {
@@ -27,7 +28,7 @@
     need: {diff: 'Cần header của cả bản cũ và bản mới.', check: 'Cần header và mã C.', runs: 'Cần ít nhất một log.'},
     badFile: 'Không đọc được file này. Hãy mở file và dán nội dung vào.',
     read: (a, b) => `Đọc ${a} file, ${b} dòng`, fromSample: 'Đang xem SoC mẫu.',
-    lines: 'dòng', steps: 'bước', times: 'lần', fix: 'Phải sửa', review: 'Nên xem lại',
+    lines: 'dòng', steps: 'bước', unit: (n, k) => ({lines: 'dòng', steps: 'bước'})[k], times: 'lần', fix: 'Phải sửa', review: 'Nên xem lại',
     // diff
     dSame: 'Hai bản header không khác gì nhau', dFix: n => `${n} dòng app phải sửa`, dReview: n => `${n} macro đổi, cần xem lại các dòng dùng chúng`,
     dSub: (c, l) => `${c} macro đổi, ${l} dòng app dùng các macro này.`,
@@ -89,10 +90,10 @@
     begin: 'Nothing loaded yet. Load files, paste text, or press Load sample SoC.',
     need: {diff: 'Needs both the old and the new headers.', check: 'Needs headers and C code.', runs: 'Needs at least one log.'},
     badFile: 'Could not read this file. Open it and paste the text instead.',
-    read: (a, b) => `Read ${a} files, ${b} lines`, fromSample: 'Showing the sample SoC.',
-    lines: 'lines', steps: 'steps', times: 'times', fix: 'Must fix', review: 'Review',
-    dSame: 'The two header versions are the same', dFix: n => `${n} app lines must change`, dReview: n => `${n} macros changed, review the lines that use them`,
-    dSub: (c, l) => `${c} macros changed, ${l} app lines use them.`,
+    read: (a, b) => `Read ${pl(a, 'file')}, ${pl(b, 'line')}`, fromSample: 'Showing the sample SoC.',
+    lines: 'lines', steps: 'steps', unit: (n, k) => one(n) ? k.slice(0, -1) : k, times: 'times', fix: 'Must fix', review: 'Review',
+    dSame: 'The two header versions are the same', dFix: n => `${pl(n, 'app line')} must change`, dReview: n => `${pl(n, 'macro')} changed, review the lines that use them`,
+    dSub: (c, l) => `${pl(c, 'macro')} changed, ${pl(l, 'app line')} ${one(l) ? 'uses' : 'use'} them.`,
     fRemoved: 'Macros removed', fValue: 'Value changed', fAccess: 'Access or reset changed', fAdded: 'New macros', fFixL: 'Lines to fix', fRevL: 'Lines to review',
     K: {removed: 'Removed', value: 'Value changed', access: 'Access changed', reset: 'Reset changed', text: 'Formula changed'},
     KH: {
@@ -102,9 +103,9 @@
       reset: 'The reset value changed. Update the expected value in reset checks.',
       text: 'A function-like macro computes differently. Review its call sites and expected results.',
     },
-    oldNew: 'old → new', unused: n => `${n} changes no app line uses`, addedList: 'Added:',
-    cNone: 'No read or write conflicts with the access types', cFix: n => `${n} places must be fixed`, cReview: n => `${n} places to review`,
-    cSub: (f, r) => `${f} C files, ${r} registers in the headers.`,
+    oldNew: 'old → new', unused: n => `${pl(n, 'change')} no app line uses`, addedList: 'Added:',
+    cNone: 'No read or write conflicts with the access types', cFix: n => `${pl(n, 'place')} must be fixed`, cReview: n => `${pl(n, 'place')} to review`,
+    cSub: (f, r) => `${pl(f, 'C file')}, ${pl(r, 'register')} in the headers.`,
     fFiles: 'C files', fRegs: 'Registers', fFix: 'Must fix', fRev: 'Review',
     R: {'ro-write': 'Write to a read-only field', 'rmw-w1c': 'Read-modify-write on a register with W1C flags', 'wo-read': 'Read of a write-only register', unknown: 'Macro missing from the headers', 'read-clears': 'Read that changes state'},
     RH: {
@@ -116,8 +117,8 @@
     },
     nNoAccess: 'The headers carry no access type in their comments, so only unknown macros are checked. Add a comment such as /* RO */ or /* W1C */ next to each #define to enable the other rules.',
     rNone: 'No step result lines found', rNoneSub: 'The log needs lines like [T02] step 3 FAIL, T04.5 PASS or [FW] TEST id PASS. If your log uses another form, enter your own line pattern above.',
-    rFailOne: (n, t) => `${n} of ${t} steps fail`, rPassOne: t => `All ${t} steps pass`, rOneSub: (p, s) => `${p} steps pass, ${s} skipped.`,
-    rBroke: n => `${n} steps broke`, rNoBroke: 'No step broke', rSub: (f, s) => `${f} steps fixed, ${s} still fail.`,
+    rFailOne: (n, t) => `${n} of ${t} steps fail`, rPassOne: t => one(t) ? 'The one step passes' : `All ${t} steps pass`, rOneSub: (p, s) => `${pl(p, 'step')} ${one(p) ? 'passes' : 'pass'}, ${s} skipped.`,
+    rBroke: n => `${pl(n, 'step')} broke`, rNoBroke: 'No step broke', rSub: (f, s) => `${pl(f, 'step')} fixed, ${s} still ${one(s) ? 'fails' : 'fail'}.`,
     ST: {broke: 'Broke', still: 'Still failing', changed: 'Changed', fixed: 'Fixed', new: 'New step', gone: 'No longer run', same: 'Unchanged', fail: 'Fail', pass: 'Pass', skip: 'Skipped'},
     STH: {broke: 'Passed in run 1, fails in run 2. Start from what changed between the runs: RTL, bitstream, headers, app.', still: 'Fails in both runs. If the reason changed, the cause may be different now.', changed: 'The result changed, but not between pass and fail, for example it is now skipped.', fixed: 'Failed in run 1, passes in run 2.', new: 'Only in run 2.', gone: 'Only in run 1. Check whether the app dropped the step or the board hung before it.'},
     tabRun: ['Step', 'Run 1', 'Run 2'], tabOne: ['Step', 'Result', 'Detail', 'Log line'], allSteps: n => `Show all ${n} steps`,
